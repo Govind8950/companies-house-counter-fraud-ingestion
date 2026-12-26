@@ -1,0 +1,560 @@
+{
+  "datasets": [
+    {
+      "name": "61769e16",
+      "displayName": "analyst_snapshot",
+      "config": {
+        "version": 0.1,
+        "source": "adhoctask.companyhouse_reliability_dev.analyst_snapshot",
+        "dimensions": [
+          {
+            "name": "company_count",
+            "expr": "company_count"
+          },
+          {
+            "name": "filings_captured",
+            "expr": "filings_captured"
+          },
+          {
+            "name": "appointments_captured",
+            "expr": "appointments_captured"
+          },
+          {
+            "name": "shared_officer_ids",
+            "expr": "shared_officer_ids"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Count",
+            "expr": "COUNT(*)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "62582660",
+      "displayName": "analyst_filing_trend",
+      "config": {
+        "version": 0.1,
+        "source": "adhoctask.companyhouse_reliability_dev.analyst_filing_trend",
+        "dimensions": [
+          {
+            "name": "filing_month",
+            "expr": "filing_month"
+          },
+          {
+            "name": "filing_count",
+            "expr": "filing_count"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Count",
+            "expr": "COUNT(*)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "0e48fd61",
+      "displayName": "analyst_company_review",
+      "config": {
+        "version": 0.1,
+        "source": "adhoctask.companyhouse_reliability_dev.analyst_company_review",
+        "dimensions": [
+          {
+            "name": "company_number",
+            "expr": "company_number"
+          },
+          {
+            "name": "company_name",
+            "expr": "company_name"
+          },
+          {
+            "name": "company_status",
+            "expr": "company_status"
+          },
+          {
+            "name": "filing_count",
+            "expr": "filing_count"
+          },
+          {
+            "name": "appointment_count",
+            "expr": "appointment_count"
+          },
+          {
+            "name": "latest_filing_date",
+            "expr": "latest_filing_date"
+          },
+          {
+            "name": "shared_officer_count",
+            "expr": "shared_officer_count"
+          },
+          {
+            "name": "shared_officer_review",
+            "expr": "shared_officer_review"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Count",
+            "expr": "COUNT(*)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "e021f391",
+      "displayName": "Pipeline Activity Status and Performance Summary",
+      "config": {
+        "version": "1.1",
+        "source": "SELECT h.activity_name, h.status, h.duration_seconds, h.records_processed, h.start_time, h.end_time\nFROM adhoctask.companyhouse_reliability_dev.pipeline_health h\nJOIN adhoctask.companyhouse_reliability_dev.published_snapshot p\n  ON h.pipeline_run_id = p.pipeline_run_id\nWHERE p.dataset = 'companies_house'\n  AND h.activity_name <> 'TEST_EMAIL_NOTIFICATION'",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "4bbf8bc4",
+      "displayName": "Overview & Pipeline Health",
+      "layout": [
+        {
+          "widget": {
+            "name": "companies-covered",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "61769e16",
+                  "fields": [
+                    {
+                      "name": "sum(company_count)",
+                      "expression": "SUM(`company_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Companies covered"
+              },
+              "sparkChart": {
+                "hide": true
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(company_count)",
+                  "format": {
+                    "abbreviation": "none",
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#EFF4F9",
+                "dark": "#1C2A3A"
+              },
+              "widgetBorderColor": {
+                "light": "#EFF4F9",
+                "dark": "#1C2A3A"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "filings-captured",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "61769e16",
+                  "fields": [
+                    {
+                      "name": "sum(filings_captured)",
+                      "expression": "SUM(`filings_captured`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Filings captured (all available history)"
+              },
+              "sparkChart": {
+                "hide": true
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(filings_captured)",
+                  "format": {
+                    "abbreviation": "none",
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            },
+            "specExtensions": {
+              "widgetBackgroundColor": {
+                "light": "#EFF4F9",
+                "dark": "#1C2A3A"
+              },
+              "widgetBorderColor": {
+                "light": "#EFF4F9",
+                "dark": "#1C2A3A"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "24d3f838",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "62582660",
+                  "fields": [
+                    {
+                      "name": "monthly(filing_month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `filing_month`)"
+                    },
+                    {
+                      "name": "sum(filing_count)",
+                      "expression": "SUM(`filing_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Monthly filings (last 12 complete months)"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(filing_month)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(filing_count)",
+                  "axis": {
+                    "title": "Filings"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "footer-note",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "Companies House Public Data API - Portfolio dataset from the latest published, validated snapshot. Shared officer links are review leads, not evidence of fraud."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "pipeline-health-validated-stages",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e021f391",
+                  "fields": [
+                    {
+                      "name": "activity_name",
+                      "expression": "`activity_name`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "duration_seconds",
+                      "expression": "`duration_seconds`"
+                    },
+                    {
+                      "name": "records_processed",
+                      "expression": "`records_processed`"
+                    },
+                    {
+                      "name": "start_time",
+                      "expression": "`start_time`"
+                    },
+                    {
+                      "name": "end_time",
+                      "expression": "`end_time`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`start_time`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Pipeline health - Validated stages",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "activity_name"
+                  },
+                  {
+                    "fieldName": "status"
+                  },
+                  {
+                    "fieldName": "duration_seconds"
+                  },
+                  {
+                    "fieldName": "records_processed"
+                  },
+                  {
+                    "fieldName": "start_time"
+                  },
+                  {
+                    "fieldName": "end_time"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column",
+                    "field": {
+                      "index": 4
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "b52757d6",
+      "displayName": "Company review",
+      "layout": [
+        {
+          "widget": {
+            "name": "shared-officer-links-review-leads-not-fraud-findings",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "0e48fd61",
+                  "fields": [
+                    {
+                      "name": "company_number",
+                      "expression": "`company_number`"
+                    },
+                    {
+                      "name": "company_name",
+                      "expression": "`company_name`"
+                    },
+                    {
+                      "name": "company_status",
+                      "expression": "`company_status`"
+                    },
+                    {
+                      "name": "filing_count",
+                      "expression": "`filing_count`"
+                    },
+                    {
+                      "name": "appointment_count",
+                      "expression": "`appointment_count`"
+                    },
+                    {
+                      "name": "latest_filing_date",
+                      "expression": "`latest_filing_date`"
+                    },
+                    {
+                      "name": "shared_officer_count",
+                      "expression": "`shared_officer_count`"
+                    },
+                    {
+                      "name": "shared_officer_review",
+                      "expression": "`shared_officer_review`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Shared officer links are review leads, not fraud findings",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "company_number"
+                  },
+                  {
+                    "fieldName": "company_name"
+                  },
+                  {
+                    "fieldName": "company_status"
+                  },
+                  {
+                    "fieldName": "filing_count"
+                  },
+                  {
+                    "fieldName": "appointment_count"
+                  },
+                  {
+                    "fieldName": "latest_filing_date"
+                  },
+                  {
+                    "fieldName": "shared_officer_count"
+                  },
+                  {
+                    "fieldName": "shared_officer_review"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 13
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FAFAFB",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#394149"
+      },
+      "fontColor": {
+        "light": "#11171C",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "widgetHeaderAlignment": "LEFT"
+    },
+    "applyModeEnabled": false
+  }
+}
