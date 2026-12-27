@@ -1,56 +1,162 @@
-# Companies House Counter-Fraud Ingestion | Azure Databricks
+# Companies House | Incremental Lakehouse Pipeline
 
-A UK public-data engineering case study: turning company profiles, filing histories and officer records into structured, validated datasets for risk review. This is a portfolio project, not a live fraud-detection service.
+![Databricks](https://img.shields.io/badge/Databricks-EF3E2B?style=flat-square&logo=databricks&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Apache Spark](https://img.shields.io/badge/Apache%20Spark-E25A1C?style=flat-square&logo=apachespark&logoColor=white)
+![Delta Lake](https://img.shields.io/badge/Delta%20Lake-00ADD8?style=flat-square)
+![SQL](https://img.shields.io/badge/SQL-336791?style=flat-square)
 
-**Stack:** Azure Databricks · Python · PySpark · REST API · Delta Lake · Medallion architecture
+An end-to-end, configuration-driven data engineering project built on Databricks and the UK Companies House REST API. The pipeline transforms raw company information, filing histories and officer appointments into validated, analyst-ready datasets for company relationship and potential conflict-of-interest reviews.
 
-## Results at a glance
+## Project at a glance
 
-| Validated API loads | Distinct companies | Silver filing records |
-| ---: | ---: | ---: |
-| 60 | 20 | 59,907 |
+| Metric | Verified result |
+|---|---:|
+| Companies onboarded | 35 |
+| Company-endpoint loads validated | 105/105 |
+| Filing records published | 75,582 |
+| Silver records validated | 77,251 |
+| Workflow tasks completed | 7/7 |
+| Latest LIVE end-to-end execution | 6m 03s |
+| Configuration-only expansion | 30 → 35 companies |
 
-These figures describe the recorded portfolio validation run, not production throughput or fraud cases identified.
+## Architecture and data flow
 
-## Engineering approach
+![Animated lakehouse data flow](docs/Companies_House_Data_Flow.gif)
 
-- Config-driven ingestion of Companies House profiles, filings and officer records, with API pagination and credentials retrieved through Databricks Secrets.
-- Raw JSON preserved before conversion into three Bronze Delta tables; run manifests support load verification.
-- Silver transformations structure the source records for analysis; Gold outputs provide curated company-review datasets.
-- Validated all 60 company-endpoint loads and confirmed the same 20 distinct companies across the three Bronze tables.
+<details>
+<summary>View static architecture diagram</summary>
 
-## Architecture
+![Companies House architecture](docs/Companies_House_Architecture.png)
+
+</details>
+
+## Business objective
+
+The objective was to turn publicly available company data into a reliable analytical solution that enables analysts to review filing activity and identify relationships between officers and multiple companies.
+
+The engineering challenge was not simply retrieving data. It was designing a reusable pipeline that could expand to additional companies without rewriting code, recover safely from failures, maintain data quality and publish consistent reporting datasets.
+
+> Shared-officer relationships are indicators for further investigation, not evidence of fraud or wrongdoing.
+
+## Technical architecture
 
 ```mermaid
 flowchart LR
-  A[Companies House API] --> B[Config-driven ingestion]
-  B --> C[Raw JSON and run manifests]
-  C --> D[Bronze Delta tables]
-  D --> E[Silver transformations]
-  E --> F[Gold review outputs]
-  G[Databricks Secrets] -.-> B
+    C[Company configuration] --> I[API ingestion]
+    A[Companies House REST API] --> I
+    I --> R[Raw JSON and checkpoints]
+    R --> B[Bronze Delta]
+    B --> V[Bronze quality gate]
+    V --> S[Silver standardisation]
+    S --> G[Gold business metrics]
+    G --> Q[Serving quality gate]
+    Q --> P[Validated publication]
+    P --> D[Databricks dashboard]
+    I -.-> M[Audit and monitoring]
+    V -.-> M
+    S -.-> M
+    G -.-> M
+    Q -.-> M
 ```
 
-## Explore the implementation
+| Layer | Responsibility |
+|---|---|
+| Ingestion | Configuration-driven API extraction, pagination, incremental processing, raw payload persistence and checkpoints. |
+| Bronze | Preserve raw endpoint data in Delta tables and validate completeness, duplicates and invalid records. |
+| Silver | Standardise company profiles, filing histories and officer appointments into structured datasets. |
+| Gold | Generate company-review metrics and shared-officer relationship indicators. |
+| Serving | Validate business-ready datasets and publish a consistent snapshot to the analytical dashboard. |
 
-| Layer | Source code | Purpose |
-| --- | --- | --- |
-| Ingestion | [Notebook](src/ingestion/01_ingest_companies_house.ipynb) · [Configuration](src/ingestion/config.json) | API ingestion and configuration |
-| Bronze | [Source](src/bronze) | Raw source tables and validation |
-| Silver | [Source](src/Silver) | Structured records |
-| Gold | [Source](src/Gold) | Curated outputs for review |
+## Engineering features
 
-## Reproducing the workflow
+- **Metadata-driven ingestion:** Company registration numbers are managed through configuration rather than hard-coded notebook logic.
+- **Incremental processing:** Existing filing histories are processed incrementally; new companies receive a full historical load. Overview and officer endpoints are refreshed in full.
+- **Idempotent processing:** Delta MERGE operations and deterministic record identification help prevent duplicate insertion during reprocessing.
+- **Data quality:** Completeness, duplicate and invalid-record checks are enforced through stage-specific validation gates.
+- **Orchestration:** Seven dependent Databricks Jobs tasks automate the complete data flow using shared execution identifiers.
+- **Observability:** Persistent audit records capture execution status, durations, processed counts and failure details.
+- **Controlled publication:** Reporting is updated only after the required quality gates succeed.
+- **Security:** API credentials are managed through Databricks Secrets and excluded from version control.
 
-1. Use the `dev` branch in a Databricks workspace with access to Delta tables.
-2. Review the ingestion configuration and notebook; configure a Companies House API credential through Databricks Secrets. Do not commit credentials.
-3. Run ingestion, then the Bronze, Silver and Gold notebooks in dependency order, using the configured workspace paths and table names.
-4. Inspect the run manifests, distinct company counts and resulting tables. Outputs may vary as the public source changes.
+## Workflow orchestration
 
-The documented validation is from the recorded project run; the workflow has not been independently rerun as part of this documentation update.
+```mermaid
+flowchart LR
+    A[Ingest] --> B[Bronze write]
+    B --> C[Bronze validate]
+    C --> D[Silver profiles]
+    D --> E[Silver filings and officers]
+    E --> F[Gold]
+    F --> G[Publish serving views]
+```
 
-## What this demonstrates
+The job supports two execution modes:
 
-Practical REST API ingestion, metadata-driven configuration, secure credential handling, data-quality checks, Delta Lake transformations and analytical data delivery.
+| Mode | Purpose |
+|---|---|
+| `REPLAY` | Reprocess an existing verified snapshot without a fresh API ingestion. |
+| `LIVE` | Retrieve and process a new snapshot when the source configuration changes. |
 
-[Implementation and validation commit](https://github.com/Govind8950/companies-house-counter-fraud-ingestion/commit/c96b2af28ffa095fe3bc7bbb0a53a5aad391d505) · [Engineering portfolio](https://github.com/Govind8950)
+A replay safeguard prevents processing an outdated snapshot if the company configuration has changed. Downstream tasks are blocked when a required upstream quality gate fails.
+
+## Validation and testing
+
+| Test | Verified outcome |
+|---|---|
+| Initial 25-company snapshot | 75 endpoint loads |
+| 30-company incremental expansion | 90/90 endpoint loads |
+| Automated REPLAY test | 7/7 tasks succeeded in 3m 19s |
+| Configuration-only expansion | Five additional companies onboarded without notebook-code changes |
+| Latest LIVE test | 35 companies, 105/105 endpoint loads, 7/7 successful tasks |
+| Silver validation | 77,251 records |
+| Gold validation | 39 records |
+| Serving validation | 48 records |
+| Dashboard verification | 35 companies and 75,582 filings |
+
+The endpoint count represents logical company/endpoint combinations, not the total number of paginated HTTP requests. REPLAY and LIVE durations are not directly comparable performance benchmarks.
+
+## Failure handling and recovery
+
+The project incorporates persistent checkpoints, audit logging, dependency-based execution and quality gates to support controlled recovery.
+
+A practical negative test demonstrated that changing the company configuration while using REPLAY mode correctly rejected the execution. Switching to LIVE mode created a fresh source snapshot and successfully processed the expanded company list through the dashboard.
+
+This reinforces an important engineering principle: a successful workflow alone does not guarantee healthy data. Completeness, consistency and freshness must also be verified at the point of consumption.
+
+## Technology stack
+
+| Category | Technologies |
+|---|---|
+| Data platform | Databricks, Unity Catalog, Delta Lake |
+| Data processing | Python, PySpark, Apache Spark, Spark SQL |
+| Integration | REST APIs, JSON, metadata-driven ingestion |
+| Architecture | Lakehouse, Medallion Architecture, ETL/ELT |
+| Reliability | Incremental loading, MERGE, checkpoints, quality gates, audit logging |
+| Orchestration | Databricks Jobs, parameterised workflows |
+| Reporting | Databricks SQL dashboards |
+| Version control | Git, GitHub |
+
+## Scalability and future improvements
+
+The configuration-driven design can accommodate additional companies without changing the core notebook logic. A workload of 3,500 companies would involve at least 10,500 logical endpoint loads, plus pagination. That scale has not yet been benchmarked.
+
+Planned production-hardening improvements include:
+
+- Rate-limit-aware ingestion and controlled parallel processing.
+- Large-scale performance and cost benchmarks.
+- Automated integration and failure-recovery tests.
+- Independent dashboard freshness and SLA monitoring.
+- Environment-specific CI/CD and deployment automation.
+
+## Source and acknowledgement
+
+Public company data is provided by [UK Companies House](https://find-and-update.company-information.service.gov.uk/).
+
+This is an independently developed data engineering portfolio project demonstrating industry-oriented architecture, reliability and analytics engineering practices. It is not a production fraud-detection system.
+
+---
+
+**Govind Rajput | Data Engineer**
+
+[LinkedIn](https://www.linkedin.com/in/govindrajput/) · [GitHub](https://github.com/Govind8950)
